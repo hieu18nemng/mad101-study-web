@@ -1225,10 +1225,64 @@
       font-weight: 700;
     }
 
+    .md-table-wrap {
+      margin: 12px 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .md-table {
+      width: 100%;
+      min-width: 260px;
+      border-collapse: collapse;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .md-table th, .md-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .md-table th:last-child, .md-table td:last-child {
+      border-right: none;
+    }
+
+    .md-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .md-table thead th {
+      background: #f3efe6;
+      color: var(--navy);
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--border-light);
+    }
+
+    .md-table tbody tr:nth-child(even) td {
+      background: #faf8f4;
+    }
+
     @media (max-width: 768px) {
-      header { padding: 14px 18px; }
-      main { padding: 20px 14px; }
-      .card, .question-card { padding: 22px 18px; }
+      header {
+        position: static;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .header-actions {
+        gap: 6px;
+      }
+      header .btn {
+        padding: 7px 11px;
+        font-size: 11px;
+      }
+      main { padding: 18px 12px; }
+      .card, .question-card { padding: 20px 16px; }
       .course-selector-grid, .grid-2 { grid-template-columns: 1fr; }
     }
 
@@ -3551,7 +3605,7 @@
         }
 
         var optVnHtml = (q.options_vn && q.options_vn[letter])
-          ? '<div class="option-text-vn" id="optVn_' + letter + '">' + escapeHtml(q.options_vn[letter]) + '</div>'
+          ? '<div class="option-text-vn" id="optVn_' + letter + '">' + formatQuestionText(q.options_vn[letter]) + '</div>'
           : '<div class="option-text-vn" id="optVn_' + letter + '" style="display:none;"></div>';
 
         item.innerHTML = '<div class="option-letter">' + letter + '</div>' +
@@ -4014,17 +4068,54 @@
         .replace(/'/g, '&#39;');
     }
 
+    function parseMarkdownTables(str) {
+      return str.replace(/^(\|[^\n]+\|\n\|(?:\s*:?-+:?\s*\|)+\s*(?:\n\|[^\n]+\|)*)/gm, function(block) {
+        var lines = block.trim().split('\n');
+        if (lines.length < 2) return block;
+        var sep = lines[1].trim();
+        if (!/^\|(?:\s*:?-+:?\s*\|)+$/.test(sep)) return block;
+        var parseRow = function(line) {
+          return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c) { return c.trim(); });
+        };
+        var headers = parseRow(lines[0]);
+        var sepCells = parseRow(sep);
+        if (sepCells.length !== headers.length) return block;
+        var aligns = sepCells.map(function(s) {
+          var left = s.charAt(0) === ':';
+          var right = s.charAt(s.length - 1) === ':';
+          if (left && right) return 'center';
+          if (right) return 'right';
+          if (left) return 'left';
+          return 'center';
+        });
+        var html = '<div class="md-table-wrap"><table class="md-table"><thead><tr>' +
+          headers.map(function(h, i) { return '<th style="text-align:' + (aligns[i] || 'center') + '">' + h + '</th>'; }).join('') +
+          '</tr></thead><tbody>';
+        for (var r = 2; r < lines.length; r++) {
+          var cells = parseRow(lines[r]);
+          html += '<tr>' + headers.map(function(_, i) {
+            return '<td style="text-align:' + (aligns[i] || 'center') + '">' + (cells[i] !== undefined ? cells[i] : '') + '</td>';
+          }).join('') + '</tr>';
+        }
+        html += '</tbody></table></div>';
+        return html;
+      });
+    }
+
     function formatQuestionText(text) {
       if (!text) return '';
-      var escaped = escapeHtml(text);
+      var escaped = escapeHtml(text).replace(/&amp;nbsp;/g, '&nbsp;');
       escaped = escaped.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function(m, lang, code) {
         return '<pre style="background:#f3efe6; border:1px solid var(--border-light); border-radius:8px; padding:14px; margin:12px 0; overflow-x:auto; font-family:\'JetBrains Mono\', monospace; font-size:13px; color:#16243e;"><code>' + code.trim() + '</code></pre>';
       });
+      escaped = parseMarkdownTables(escaped);
       escaped = escaped.replace(/`([^`]+)`/g, '<code style="background:#f3efe6; border:1px solid var(--border); border-radius:4px; padding:2px 6px; font-family:\'JetBrains Mono\', monospace; font-size:13px; color:#8b6432;">$1</code>');
       escaped = escaped.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
       escaped = escaped.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
       escaped = escaped.replace(/(?:^|<br>)(&gt;[ \t]*(.*?))(?=<br>|$)/g, '<blockquote class="bilingual-quote">$2</blockquote>');
-      return escaped.replace(/\n/g, '<br>');
+      escaped = escaped.replace(/\n/g, '<br>');
+      escaped = escaped.replace(/(?:<br>\s*)*(<div class="md-table-wrap">[\s\S]*?<\/table><\/div>)(?:\s*<br>)*/g, '$1');
+      return escaped;
     }
 
     /* ========================================================
