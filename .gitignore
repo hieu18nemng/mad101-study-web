@@ -1,0 +1,5 @@
+node_modules/
+.vercel/
+*.bat
+assets/exam_gallery/originals/
+assets/exam_gallery/_archived/

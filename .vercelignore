@@ -1,0 +1,7 @@
+server.js
+scripts/
+*.bat
+assets/exam_gallery/originals/
+assets/exam_gallery/_archived/
+.git/
+node_modules/
