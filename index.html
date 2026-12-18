@@ -4069,11 +4069,11 @@
     }
 
     function parseMarkdownTables(str) {
-      return str.replace(/^(\|[^\n]+\|\n\|(?:\s*:?-+:?\s*\|)+\s*(?:\n\|[^\n]+\|)*)/gm, function(block) {
-        var lines = block.trim().split('\n');
+      return str.replace(/^([ \t]*\|[^\r\n]+\|[ \t]*\r?\n[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*(?:\r?\n[ \t]*\|[^\r\n]+\|[ \t]*)*)/gm, function(block) {
+        var lines = block.trim().split(/\r?\n/);
         if (lines.length < 2) return block;
         var sep = lines[1].trim();
-        if (!/^\|(?:\s*:?-+:?\s*\|)+$/.test(sep)) return block;
+        if (!/^\|(?:[ \t]*:?-+:?[ \t]*\|)+$/.test(sep)) return block;
         var parseRow = function(line) {
           return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function(c) { return c.trim(); });
         };
